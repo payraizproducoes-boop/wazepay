@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sorteio Waze Pay</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f2f2f2;
+    padding: 20px;
+}
+h1 {
+    color: #1b8f3a;
+    margin-bottom: 10px;
+}
+#relogio {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+.bolinhas, .historico {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.bolinha {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid #1b8f3a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 20px;
+    background: #e0e0e0;
+    color: #1b8f3a;
+}
+.bolinha.ativa {
+    background: #1b8f3a;
+    color: white;
+}
+.bolinha.historico {
+    background: #ff4d4d;
+    color: white;
+}
+</style>
+</head>
+<body>
+
+<h1>Sorteio Waze Pay</h1>
+<div id="relogio">00:00</div>
+
+<div class="bolinhas" id="bolinhas"></div>
+<div class="bolinhas historico" id="historico"></div>
+
+<script>
+const bolinhasContainer = document.getElementById('bolinhas');
+const historicoContainer = document.getElementById('historico');
+const relogio = document.getElementById('relogio');
+
+const MAX_BOLINHAS = 10;
+let numerosAtuais = [];
+let numerosUltimoSorteio = [];
+
+function criarBolinhas(container) {
+    container.innerHTML = '';
+    for(let i=0;i<MAX_BOLINHAS;i++){
+        const b = document.createElement('div');
+        b.className = 'bolinha';
+        container.appendChild(b);
+    }
+}
+
+function atualizarBolinhas() {
+    const bolinhas = bolinhasContainer.querySelectorAll('.bolinha');
+    for(let i=0;i<MAX_BOLINHAS;i++){
+        if(numerosAtuais[i] !== undefined){
+            bolinhas[i].textContent = numerosAtuais[i];
+            bolinhas[i].className = 'bolinha ativa';
+        } else {
+            bolinhas[i].textContent = '';
+            bolinhas[i].className = 'bolinha';
+        }
+    }
+    const historico = historicoContainer.querySelectorAll('.bolinha');
+    for(let i=0;i<MAX_BOLINHAS;i++){
+        if(numerosUltimoSorteio[i] !== undefined){
+            historico[i].textContent = numerosUltimoSorteio[i];
+            historico[i].className = 'bolinha historico';
+        } else {
+            historico[i].textContent = '';
+            historico[i].className = 'bolinha';
+        }
+    }
+}
+
+function gerarNumeroAleatorio(excluir=[]) {
+    let n;
+    do {
+        n = String(Math.floor(Math.random()*99)+1).padStart(2,'0');
+    } while(excluir.includes(n));
+    return n;
+}
+
+function sortearUmPorUm() {
+    numerosUltimoSorteio = [...numerosAtuais]; // guarda último sorteio
+    numerosAtuais = [];
+    let fila = [];
+    for(let i=0;i<MAX_BOLINHAS;i++){
+        fila.push(gerarNumeroAleatorio(fila));
+    }
+    let index = 0;
+    const intervalo = setInterval(()=>{
+        numerosAtuais[index] = fila[index];
+        atualizarBolinhas();
+        index++;
+        if(index >= MAX_BOLINHAS){
+            clearInterval(intervalo);
+        }
+    }, 500); // 0,5s entre cada número
+}
+
+function proximoSorteio() {
+    const agora = new Date();
+    let minutos = Math.floor(agora.getMinutes()/15)*15 + 15;
+    let hora = agora.getHours();
+    if(minutos>=60){ minutos-=60; hora+=1;}
+    if(hora>=24){ hora=7; minutos=0;}
+    return new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), hora, minutos, 0);
+}
+
+function atualizarRelogio() {
+    const agora = new Date();
+    const prox = proximoSorteio();
+    const diff = prox - agora;
+    const minutos = String(Math.floor(diff/60000)).padStart(2,'0');
+    const segundos = String(Math.floor((diff%60000)/1000)).padStart(2,'0');
+    relogio.textContent = `${minutos}:${segundos}`;
+    if(diff <= 0){
+        sortearUmPorUm();
+        setTimeout(atualizarRelogio, 1000);
+    } else {
+        setTimeout(atualizarRelogio, 1000);
+    }
+}
+
+window.onload = () => {
+    criarBolinhas(bolinhasContainer);
+    criarBolinhas(historicoContainer);
+    atualizarRelogio();
+};
+</script>
+
+</body>
+</html>
